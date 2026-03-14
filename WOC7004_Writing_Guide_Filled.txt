@@ -1,0 +1,52 @@
+Title: Low-Energy AI SDK for Edge Inference: A Lightweight Remote Inference Architecture Compared to TFLite
+
+Abstract (sentence format)
+1. Energy-efficient AI inference is critical for edge and IoT deployments where limited power, memory, and latency constraints directly affect system viability.
+2. Most edge inference studies use interpreter-based runtimes even for simple models, leaving a gap in SDK-level, low-overhead inference approaches.
+3. This paper aims to design and evaluate a Low-Energy SDK that performs inference remotely with minimal energy use compared to an established runtime baseline.
+4. We propose a modular architecture with a Remote SDK for data preparation and a lightweight Core API for inference, communicating over REST.
+5. The evaluation uses a greenhouse IoT dataset and a linear regression model exported to JSON, with a TFLite model as a baseline for comparison.
+6. Results show that the proposed SDK consumes significantly less total energy than TFLite for the same inference workload.
+7. Energy per sample and average latency are consistently lower for the SDK while maintaining equivalent predictions.
+8. The key takeaway is that lightweight SDK-level inference can achieve substantial energy savings without sacrificing accuracy, making it suitable for edge systems.
+
+Introduction (paragraph format)
+Energy consumption is a dominant constraint for AI inference at the edge, where devices often operate under strict power budgets and require fast response times, making energy-efficient inference essential in practical deployments.
+Low-energy inference refers to executing model predictions with minimal CPU usage, reduced memory overhead, and streamlined data movement to decrease power consumption without degrading prediction quality.
+While lightweight runtimes like TensorFlow Lite improve portability, they still require interpreter overhead even for simple models, which can contribute to unnecessary energy use. [1]
+However, it is not clear whether framework-based inference is always necessary for simple models; specifically, there is limited research on SDK-level, minimal-overhead inference that avoids interpreter-based execution in edge contexts.
+In the present study, we address this gap by building a Low-Energy SDK and hypothesize that direct linear inference through a minimal Core API can reduce energy use compared to TFLite.
+The evaluation shows that the SDK consumes substantially less energy per batch and per sample while preserving prediction equivalence.
+This study provides a lightweight, modular inference framework and a reproducible benchmarking pipeline that demonstrates significant energy reduction compared to an established runtime.
+
+Related Works
+1. TensorFlow Lite provides a lightweight interpreter for mobile and edge inference but still requires tensor allocation and interpreter invocation, which adds overhead for simple models. [1]
+2. TFLite uses optimized CPU delegates such as XNNPACK for acceleration; however, the execution still occurs within an interpreter-driven runtime layer. [2]
+3. Energy measurement in edge systems often relies on hardware counters such as Intel RAPL via Linux powercap, which is not available on all platforms, motivating estimation methods. [3]
+
+Architecture/Framework (Low-Energy AI SDK)
+A diagram shows the Remote SDK (data ingestion, compression), the REST Core API, and the lightweight inference engine.
+The main components include the Remote SDK for ingestion and compression, the Core API for decompression and inference, and a lightweight linear regression predictor that computes y = W·x + b.
+Supporting components include energy/latency monitoring, configuration utilities, and REST communication modules.
+
+Materials and Methods
+The study uses a greenhouse IoT dataset containing environmental features (Tout, Hout, Irr, Wv) and a derived target variable (Inside_Temp) to validate the framework.
+The procedure involves training a linear regression model and exporting coefficients to JSON, creating a TFLite model with identical weights, running inference remotely via the SDK Core API, and benchmarking energy and latency against TFLite.
+Energy is measured using hardware counters where available via the Linux powercap/RAPL interface. [3] On devices without such counters (e.g., Apple M1), a utilization-based linear power model is used where power scales with CPU utilization and energy is computed as power × time. [4]
+
+Result and Discussion
+1. Total energy for TFLite inference is substantially higher than the Low-Energy SDK. Both methods implement the same linear regression model, but TFLite incurs interpreter overhead. [1] This demonstrates that reducing runtime overhead leads to significant energy savings.
+2. Energy per sample is lower for the SDK by an order of magnitude. The SDK avoids per-sample interpreter setup and performs direct arithmetic, which explains the difference.
+3. Average latency per sample is lower in the SDK, contributing directly to lower energy consumption and improved responsiveness. [1]
+
+Conclusion and Future Works
+This study first constructed a Low-Energy SDK for remote inference. Then, leveraging a minimal linear regression execution pathway and a REST-based Core API, an energy-efficient inference framework was developed.
+Subsequently, the framework was evaluated using a greenhouse IoT dataset and compared with a TFLite baseline.
+Finally, the results show that the SDK meets the research aim by reducing energy consumption while maintaining prediction equivalence.
+Future work will extend the SDK to additional model types, integrate more accurate Apple Silicon power measurement, and evaluate performance under real-time streaming conditions.
+
+References (Endnotes)
+[1] TensorFlow Lite Interpreter API. https://www.tensorflow.org/api_docs/python/tf/lite/Interpreter
+[2] TensorFlow Lite XNNPACK delegate. https://android.googlesource.com/platform/external/tensorflow/+/ff14bd10b6d/tensorflow/lite/delegates/xnnpack/
+[3] Linux kernel powercap/RAPL interface. https://docs.kernel.org/6.8/power/powercap/powercap.html
+[4] Utilization-based linear power model reference (example): https://www.mdpi.com/2079-9292/10/10/1197

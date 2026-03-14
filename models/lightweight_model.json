@@ -1,0 +1,21 @@
+{
+  "feature_order": [
+    "temperature",
+    "humidity",
+    "co2",
+    "soil_moisture",
+    "light_intensity",
+    "ph",
+    "nutrient_level"
+  ],
+  "weights": {
+    "temperature": 0.15,
+    "humidity": 0.12,
+    "co2": 0.1,
+    "soil_moisture": 0.18,
+    "light_intensity": 0.14,
+    "ph": 0.08,
+    "nutrient_level": 0.13
+  },
+  "bias": 0.05
+}

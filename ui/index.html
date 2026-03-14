@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LE SDK vs TFLite Dashboard</title>
+  <style>
+    :root {
+      --bg-a: #08151f;
+      --bg-b: #0f2630;
+      --panel: #0f1c2d;
+      --panel-2: #13243a;
+      --line: #26445f;
+      --text: #e7edf5;
+      --muted: #9fb2c6;
+      --sdk: #19c37d;
+      --tflite: #40c4ff;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+      --ok: #10b981;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--text);
+      font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
+      background:
+        radial-gradient(1100px 600px at 0% 0%, #16425a 0%, transparent 55%),
+        radial-gradient(900px 500px at 100% 0%, #1a3f4d 0%, transparent 45%),
+        linear-gradient(180deg, var(--bg-b), var(--bg-a));
+      min-height: 100vh;
+      padding: 24px;
+    }
+    .wrap { max-width: 1200px; margin: 0 auto; }
+    h1 { margin: 0 0 8px; font-size: 1.75rem; }
+    .sub { margin: 0; color: var(--muted); }
+
+    .grid { display: grid; gap: 16px; margin-top: 18px; }
+    .g2 { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+    .g3 { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+
+    .card {
+      background: linear-gradient(180deg, rgba(19,36,58,0.95), rgba(15,28,45,0.95));
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.24);
+    }
+    .title {
+      font-size: 0.88rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin: 8px 0 4px; }
+    input {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: #0a1725;
+      color: var(--text);
+      padding: 10px 11px;
+    }
+    button {
+      margin-top: 12px;
+      border: 0;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #23d18b, #13a968);
+      color: #032113;
+      font-weight: 700;
+      padding: 11px 14px;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.7; cursor: default; }
+
+    .status { color: var(--muted); margin-top: 8px; min-height: 1.2em; }
+    .status.warn { color: var(--warn); }
+
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+    .kpi {
+      background: rgba(8,17,28,0.55);
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      padding: 10px;
+    }
+    .kpi .label { color: var(--muted); font-size: 0.8rem; }
+    .kpi .value { font-size: 1.35rem; font-weight: 700; margin-top: 4px; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); }
+    th { color: var(--muted); font-weight: 600; }
+
+    .sdk { color: var(--sdk); }
+    .tfl { color: var(--tflite); }
+
+    .delta-good { color: var(--ok); }
+    .delta-bad { color: var(--bad); }
+
+    .chart-wrap { background: rgba(8,17,28,0.55); border: 1px solid var(--line); border-radius: 11px; padding: 10px; }
+    canvas { width: 100%; height: 260px; display: block; }
+    .chart-actions { margin-top: 8px; display: flex; gap: 8px; }
+    .btn-secondary {
+      border: 1px solid var(--line);
+      background: #0a1725;
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.84rem;
+      margin-top: 0;
+      font-weight: 600;
+    }
+
+    pre {
+      margin: 0;
+      background: rgba(8,17,28,0.55);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px;
+      color: #c5d4e6;
+      max-height: 230px;
+      overflow: auto;
+      font-size: 0.8rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>LE SDK vs TFLite Comparison Dashboard</h1>
+    <p class="sub">Organized benchmark output with energy-focused comparisons and run-history charts.</p>
+
+    <div class="grid g2">
+      <section class="card">
+        <div class="title">Configuration</div>
+        <label for="dataset">Dataset path (SDK remote pipeline)</label>
+        <input id="dataset" value="/Users/nagasaijampala/Documents/LESDK6/greenhouse.xlsx" />
+
+        <label for="endpoint">Core API endpoint</label>
+        <input id="endpoint" value="https://nagasaij.pythonanywhere.com/infer" />
+
+        <label for="tflite-model">TFLite model path</label>
+        <input id="tflite-model" value="/Users/nagasaijampala/Documents/LE SDK/greenhouse_model.tflite" />
+
+        <label for="tflite-dataset">TFLite CSV dataset path</label>
+        <input id="tflite-dataset" value="/Users/nagasaijampala/Documents/LESDK6/greenhouse.csv" />
+
+        <button id="runBtn">Run Benchmark</button>
+        <div class="status" id="status"></div>
+      </section>
+
+      <section class="card">
+        <div class="title">Inference Summary</div>
+        <div class="kpis">
+          <div class="kpi"><div class="label">Decision</div><div class="value" id="decision">-</div></div>
+          <div class="kpi"><div class="label">Confidence</div><div class="value" id="confidence">-</div></div>
+          <div class="kpi"><div class="label">Rows</div><div class="value" id="rows">-</div></div>
+          <div class="kpi"><div class="label">Dropped Features</div><div class="value" id="dropped">-</div></div>
+        </div>
+        <div style="margin-top: 12px" class="kpis">
+          <div class="kpi"><div class="label">Remote Energy (J)</div><div class="value" id="remote-energy">-</div></div>
+          <div class="kpi"><div class="label">Remote Latency (s)</div><div class="value" id="remote-latency">-</div></div>
+          <div class="kpi"><div class="label">Remote CPU (%)</div><div class="value" id="remote-cpu">-</div></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="grid g2">
+      <section class="card">
+        <div class="title">Structured Metrics</div>
+        <table>
+          <thead>
+            <tr>
+              <th>Metric</th>
+              <th class="sdk">LE SDK</th>
+              <th class="tfl">TFLite</th>
+              <th>Delta (TFLite - SDK)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Total Energy (J)</td><td id="sdk-total-energy">-</td><td id="tfl-total-energy">-</td><td id="delta-total-energy">-</td></tr>
+            <tr><td>Energy / Sample (J)</td><td id="sdk-energy-sample">-</td><td id="tfl-energy-sample">-</td><td id="delta-energy-sample">-</td></tr>
+            <tr><td>Avg Latency (ms)</td><td id="sdk-latency-ms">-</td><td id="tfl-latency-ms">-</td><td id="delta-latency-ms">-</td></tr>
+            <tr><td>CPU Utilization (%)</td><td id="sdk-cpu">-</td><td id="tfl-cpu">-</td><td id="delta-cpu">-</td></tr>
+          </tbody>
+        </table>
+        <div id="tflite-error" class="status warn"></div>
+      </section>
+
+      <section class="card">
+        <div class="title">Energy Consumption Graph</div>
+        <div class="chart-wrap"><canvas id="energyBarChart" width="560" height="260"></canvas></div>
+        <div class="chart-actions">
+          <button class="btn-secondary" id="downloadEnergyChartBtn">Download PNG</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="grid g2">
+      <section class="card">
+        <div class="title">Run History Energy Graph</div>
+        <div class="chart-wrap"><canvas id="energyHistoryChart" width="560" height="260"></canvas></div>
+        <div class="chart-actions">
+          <button class="btn-secondary" id="downloadHistoryChartBtn">Download PNG</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="title">Raw Result Snapshot</div>
+        <pre id="stats">{}</pre>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const runBtn = document.getElementById("runBtn");
+    const statusEl = document.getElementById("status");
+    const downloadEnergyChartBtn = document.getElementById("downloadEnergyChartBtn");
+    const downloadHistoryChartBtn = document.getElementById("downloadHistoryChartBtn");
+    const history = [];
+
+    function setText(id, value) {
+      document.getElementById(id).textContent = value;
+    }
+
+    function fmt(v, digits = 6) {
+      if (v === null || v === undefined || Number.isNaN(v)) return "-";
+      return Number(v).toFixed(digits);
+    }
+
+    function setDelta(id, value, unit = "") {
+      const el = document.getElementById(id);
+      if (value === null || value === undefined || Number.isNaN(value)) {
+        el.textContent = "-";
+        el.className = "";
+        return;
+      }
+      const txt = `${value >= 0 ? "+" : ""}${value.toFixed(6)}${unit}`;
+      el.textContent = txt;
+      el.className = value > 0 ? "delta-bad" : "delta-good";
+    }
+
+    function clearCanvas(canvas) {
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      return ctx;
+    }
+
+    function downloadCanvas(canvasId, filenamePrefix) {
+      const canvas = document.getElementById(canvasId);
+      const ts = new Date().toISOString().replace(/[:.]/g, "-");
+      const a = document.createElement("a");
+      a.href = canvas.toDataURL("image/png");
+      a.download = `${filenamePrefix}-${ts}.png`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    function drawEnergyBarChart(sdkTotal, tflTotal, sdkPer, tflPer) {
+      const canvas = document.getElementById("energyBarChart");
+      const ctx = clearCanvas(canvas);
+      const W = canvas.width;
+      const H = canvas.height;
+
+      const margin = { l: 52, r: 16, t: 16, b: 36 };
+      const cw = W - margin.l - margin.r;
+      const ch = H - margin.t - margin.b;
+
+      const values = [sdkTotal, tflTotal, sdkPer, tflPer].map(v => Number(v) || 0);
+      const maxVal = Math.max(...values, 1e-9);
+
+      ctx.strokeStyle = "#2a4a66";
+      ctx.fillStyle = "#9fb2c6";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(margin.l, margin.t);
+      ctx.lineTo(margin.l, margin.t + ch);
+      ctx.lineTo(margin.l + cw, margin.t + ch);
+      ctx.stroke();
+
+      const labels = ["SDK E", "TFL E", "SDK E/s", "TFL E/s"];
+      const colors = ["#19c37d", "#40c4ff", "#19c37d", "#40c4ff"];
+      const barW = cw / labels.length * 0.58;
+
+      values.forEach((v, i) => {
+        const x = margin.l + (cw / labels.length) * i + (cw / labels.length - barW) / 2;
+        const h = (v / maxVal) * (ch - 10);
+        const y = margin.t + ch - h;
+
+        ctx.fillStyle = colors[i];
+        ctx.fillRect(x, y, barW, h);
+
+        ctx.fillStyle = "#cfe0f2";
+        ctx.font = "11px sans-serif";
+        ctx.fillText(labels[i], x, margin.t + ch + 14);
+        const txt = v.toExponential(2);
+        ctx.fillText(txt, x, y - 4);
+      });
+    }
+
+    function drawHistoryChart() {
+      const canvas = document.getElementById("energyHistoryChart");
+      const ctx = clearCanvas(canvas);
+      const W = canvas.width;
+      const H = canvas.height;
+      const margin = { l: 46, r: 16, t: 16, b: 30 };
+      const cw = W - margin.l - margin.r;
+      const ch = H - margin.t - margin.b;
+
+      ctx.strokeStyle = "#2a4a66";
+      ctx.beginPath();
+      ctx.moveTo(margin.l, margin.t);
+      ctx.lineTo(margin.l, margin.t + ch);
+      ctx.lineTo(margin.l + cw, margin.t + ch);
+      ctx.stroke();
+
+      if (history.length < 1) return;
+
+      const maxVal = Math.max(...history.map(h => Math.max(h.sdk, h.tfl)), 1e-9);
+      const stepX = history.length > 1 ? cw / (history.length - 1) : 0;
+
+      function drawSeries(key, color) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        history.forEach((point, i) => {
+          const x = margin.l + stepX * i;
+          const y = margin.t + ch - (point[key] / maxVal) * (ch - 4);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      }
+
+      drawSeries("sdk", "#19c37d");
+      drawSeries("tfl", "#40c4ff");
+
+      ctx.fillStyle = "#cfe0f2";
+      ctx.font = "11px sans-serif";
+      ctx.fillText("SDK", margin.l + 6, margin.t + 12);
+      ctx.fillStyle = "#19c37d";
+      ctx.fillRect(margin.l - 10, margin.t + 4, 8, 8);
+
+      ctx.fillStyle = "#cfe0f2";
+      ctx.fillText("TFLite", margin.l + 66, margin.t + 12);
+      ctx.fillStyle = "#40c4ff";
+      ctx.fillRect(margin.l + 50, margin.t + 4, 8, 8);
+    }
+
+    downloadEnergyChartBtn.addEventListener("click", () => {
+      downloadCanvas("energyBarChart", "energy-comparison");
+    });
+
+    downloadHistoryChartBtn.addEventListener("click", () => {
+      downloadCanvas("energyHistoryChart", "energy-history");
+    });
+
+    runBtn.addEventListener("click", async () => {
+      statusEl.textContent = "Running benchmark...";
+      statusEl.className = "status";
+      runBtn.disabled = true;
+
+      const dataset = document.getElementById("dataset").value.trim();
+      const endpoint = document.getElementById("endpoint").value.trim();
+      const tfliteModel = document.getElementById("tflite-model").value.trim();
+      const tfliteDataset = document.getElementById("tflite-dataset").value.trim();
+
+      try {
+        const response = await fetch("/run", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            dataset_path: dataset,
+            endpoint,
+            tflite_model: tfliteModel,
+            tflite_dataset: tfliteDataset
+          })
+        });
+
+        const payload = await response.json();
+        if (!response.ok) {
+          statusEl.textContent = payload.error || "Request failed";
+          statusEl.className = "status warn";
+          runBtn.disabled = false;
+          return;
+        }
+
+        const api = payload.api_result || {};
+        const remoteEnergy = api.energy || {};
+        const compare = payload.tflite_compare || {};
+        const tfl = compare.tflite || {};
+        const sdk = compare.le_sdk || {};
+
+        setText("decision", api.decision ?? "-");
+        setText("confidence", api.confidence ?? "-");
+        setText("rows", api.rows ?? "-");
+        setText("dropped", (api.dropped_features || []).join(", ") || "none");
+        setText("remote-energy", fmt(remoteEnergy.energy_j, 6));
+        setText("remote-latency", fmt(remoteEnergy.latency_s, 6));
+        setText("remote-cpu", fmt(remoteEnergy.cpu_util_pct, 2));
+
+        setText("sdk-total-energy", fmt(sdk.total_energy_j, 6));
+        setText("tfl-total-energy", fmt(tfl.total_energy_j, 6));
+        setText("sdk-energy-sample", sdk.energy_per_sample_j !== undefined ? Number(sdk.energy_per_sample_j).toExponential(6) : "-");
+        setText("tfl-energy-sample", tfl.energy_per_sample_j !== undefined ? Number(tfl.energy_per_sample_j).toExponential(6) : "-");
+        setText("sdk-latency-ms", fmt(sdk.avg_latency_ms, 6));
+        setText("tfl-latency-ms", fmt(tfl.avg_latency_ms, 6));
+        setText("sdk-cpu", fmt(sdk.cpu_util_pct, 2));
+        setText("tfl-cpu", fmt(tfl.cpu_util_pct, 2));
+
+        const de = (tfl.total_energy_j ?? null) !== null && (sdk.total_energy_j ?? null) !== null
+          ? Number(tfl.total_energy_j) - Number(sdk.total_energy_j)
+          : null;
+        const des = (tfl.energy_per_sample_j ?? null) !== null && (sdk.energy_per_sample_j ?? null) !== null
+          ? Number(tfl.energy_per_sample_j) - Number(sdk.energy_per_sample_j)
+          : null;
+        const dl = (tfl.avg_latency_ms ?? null) !== null && (sdk.avg_latency_ms ?? null) !== null
+          ? Number(tfl.avg_latency_ms) - Number(sdk.avg_latency_ms)
+          : null;
+        const dc = (tfl.cpu_util_pct ?? null) !== null && (sdk.cpu_util_pct ?? null) !== null
+          ? Number(tfl.cpu_util_pct) - Number(sdk.cpu_util_pct)
+          : null;
+
+        setDelta("delta-total-energy", de, " J");
+        setDelta("delta-energy-sample", des, " J");
+        setDelta("delta-latency-ms", dl, " ms");
+        setDelta("delta-cpu", dc, " %");
+
+        if (compare.error) {
+          setText("tflite-error", compare.error);
+        } else {
+          setText("tflite-error", "");
+        }
+
+        drawEnergyBarChart(sdk.total_energy_j, tfl.total_energy_j, sdk.energy_per_sample_j, tfl.energy_per_sample_j);
+
+        if (sdk.total_energy_j !== undefined && tfl.total_energy_j !== undefined) {
+          history.push({ sdk: Number(sdk.total_energy_j), tfl: Number(tfl.total_energy_j) });
+          if (history.length > 20) history.shift();
+          drawHistoryChart();
+        }
+
+        document.getElementById("stats").textContent = JSON.stringify({
+          dataset_stats: payload.dataset_stats,
+          compression_stats: payload.compression_stats,
+          api_result: api,
+          tflite_compare: compare
+        }, null, 2);
+
+        statusEl.textContent = "Benchmark completed.";
+      } catch (err) {
+        statusEl.textContent = err.message || "Request failed";
+        statusEl.className = "status warn";
+      } finally {
+        runBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
